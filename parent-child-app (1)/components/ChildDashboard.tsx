@@ -5,7 +5,8 @@ import SetGoalModal from "./SetGoalModal"
 import RequestMoneyModal from "./RequestMoneyModal"
 import LearnAboutMoneyModal from "./LearnAboutMoneyModal"
 import ChildLogoutModal from "./ChildLogoutModal"
-import { alertAPI, childAPI, goalAPI } from "@/lib/api"
+import SpendingAnalysis from "./SpendingAnalysis"
+import { alertAPI, childAPI, goalAPI, aiAPI } from "@/lib/api"
 
 export default function ChildDashboard({ selectedChild, onLogout }) {
   const [showSetGoal, setShowSetGoal] = useState(false)
@@ -20,6 +21,8 @@ export default function ChildDashboard({ selectedChild, onLogout }) {
   const [savingGoal, setSavingGoal] = useState(false)
   const [requestingMoney, setRequestingMoney] = useState(false)
   const [alerts, setAlerts] = useState<any[]>([])
+  const [recommendations, setRecommendations] = useState<any>(null)
+  const [loadingRecommendations, setLoadingRecommendations] = useState(false)
 
   const loadDashboard = useCallback(async () => {
     if (!selectedChild?.id) {
@@ -61,9 +64,32 @@ export default function ChildDashboard({ selectedChild, onLogout }) {
     }
   }, [selectedChild?.id])
 
+  const loadRecommendations = useCallback(async () => {
+    if (!selectedChild?.id || !goal) return
+
+    setLoadingRecommendations(true)
+    try {
+      const recs = await aiAPI.getRecommendations({
+        child_id: selectedChild.id,
+        goal_amount: goal.target - goal.current,
+        goal_category: goal.name, // or extract category from goal name
+      })
+      setRecommendations(recs)
+    } catch (err: any) {
+      console.error("Failed to load recommendations:", err)
+      // Don't show error to user, just don't show recommendations
+    } finally {
+      setLoadingRecommendations(false)
+    }
+  }, [selectedChild?.id, goal])
+
   useEffect(() => {
     loadDashboard()
   }, [loadDashboard])
+
+  useEffect(() => {
+    loadRecommendations()
+  }, [loadRecommendations])
 
   if (!selectedChild?.id) {
     return (
@@ -230,6 +256,35 @@ export default function ChildDashboard({ selectedChild, onLogout }) {
             >
               Set Goal
             </button>
+          </div>
+        )}
+
+        {/* AI Recommendations */}
+        {goal && recommendations && recommendations.actions && recommendations.actions.length > 0 && (
+          <div className="bg-purple-50 rounded-2xl p-4">
+            <h3 className="font-bold text-gray-800 mb-3">🤖 Smart Saving Tips</h3>
+            <div className="space-y-3">
+              {recommendations.actions.slice(0, 3).map((action, i) => (
+                <div key={i} className="bg-white rounded-lg p-3 border border-purple-100">
+                  <p className="text-sm text-gray-800 font-medium">{action.message}</p>
+                  <div className="flex justify-between items-center mt-2">
+                    <span className="text-xs text-gray-500">
+                      Saves ~${action.monthly_saving.toFixed(2)}/month
+                    </span>
+                    <span className="text-xs font-semibold text-purple-600">
+                      {action.months_to_goal} months
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Spending Analysis */}
+        {selectedChild?.id && (
+          <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-4">
+            <SpendingAnalysis childId={selectedChild.id} />
           </div>
         )}
 

@@ -1,11 +1,12 @@
 from django.shortcuts import render
 from django.db.models import Q
+from django.contrib.auth.hashers import make_password
 from rest_framework.response import Response
 from rest_framework.decorators import api_view
 # Create your views here.
 from rest_framework import viewsets
-from .models import Parent , Child
-from .serializers import ParentSerializer , ChildSerializer
+from .models import Parent, Child
+from .serializers import ParentSerializer, ChildSerializer
 
 class ParentViewSet(viewsets.ModelViewSet):
     queryset = Parent.objects.all()
@@ -31,30 +32,31 @@ def login(request):
 
     if role == 'parent':
         try:
-            user = Parent.objects.get(email=username, password_hash=password)
-            return Response({
-                "status": "success",
-                "role": "parent",
-                "user_id": user.id,
-                "name": user.name
-            })
+            user = Parent.objects.get(email=username)
+            if user.check_password(password):
+                return Response({
+                    "status": "success",
+                    "role": "parent",
+                    "user_id": user.id,
+                    "name": user.name
+                })
         except Parent.DoesNotExist:
-            return Response({"error": "Invalid credentials"}, status=400)
+            pass
+        return Response({"error": "Invalid credentials"}, status=400)
 
     elif role == 'child':
         try:
-            user = Child.objects.get(
-                Q(username=username) | Q(firstname=username),
-                password_hash=password
-            )
-            return Response({
-                "status": "success",
-                "role": "child",
-                "user_id": user.id,
-                "name": user.firstname
-            })
+            user = Child.objects.get(Q(username=username) | Q(firstname=username))
+            if user.check_password(password):
+                return Response({
+                    "status": "success",
+                    "role": "child",
+                    "user_id": user.id,
+                    "name": user.firstname
+                })
         except Child.DoesNotExist:
-            return Response({"error": "Invalid credentials"}, status=400)
+            pass
+        return Response({"error": "Invalid credentials"}, status=400)
 
     return Response({"error": "Invalid role"}, status=400)
 
@@ -104,7 +106,7 @@ def signup(request):
     parent = Parent.objects.create(
         name=name,
         email=email,
-        password_hash=password,
+        password_hash=make_password(password),
         phoneNumber=phoneNumber,
         address=address,
     )

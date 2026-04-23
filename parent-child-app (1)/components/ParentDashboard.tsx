@@ -7,6 +7,7 @@ import AddBalanceModal from "./AddBalanceModal"
 import ViewFullReport from "./ViewFullReport"
 import LogoutModal from "./LogoutModal"
 import EditSpendingLimitModal from "./EditSpendingLimitModal"
+import SpendingAnalysis from "./SpendingAnalysis"
 import { alertAPI, childAPI, parentAPI } from "@/lib/api"
 
 export default function ParentDashboard({ parentId, onLogout }) {
@@ -123,7 +124,7 @@ export default function ParentDashboard({ parentId, onLogout }) {
         age: Number(childData.age) || 10,
         gender: "unknown",
         username: childData.email,
-        password_hash: childData.password,
+        password: childData.password,
         spending_limit: 50,
         balance: 0,
       })
@@ -322,25 +323,18 @@ export default function ParentDashboard({ parentId, onLogout }) {
             </button>
           </div>
 
+          {/* Spending Analysis */}
+          {selectedChild?.id && (
+            <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-4">
+              <SpendingAnalysis childId={selectedChild.id} />
+            </div>
+          )}
+
           {/* Balance Overview */}
           <div className="bg-gradient-to-r from-orange-400 to-orange-500 rounded-2xl p-6 text-white">
             <p className="text-sm opacity-90">{selectedChild.name}'s Balance</p>
             <h2 className="text-4xl font-bold">${selectedChild.balance.toFixed(2)}</h2>
             <p className="text-xs opacity-75 mt-2">Updated today</p>
-          </div>
-
-          {/* Spending Breakdown */}
-          <div className="bg-gray-50 rounded-2xl p-4">
-            <h3 className="font-bold text-gray-800 mb-4">Spending Breakdown</h3>
-            <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={selectedChild.spendingData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="value" fill="#E91E63" />
-              </BarChart>
-            </ResponsiveContainer>
           </div>
 
           {/* Recent Transactions */}

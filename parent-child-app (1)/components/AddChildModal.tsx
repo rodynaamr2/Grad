@@ -19,12 +19,26 @@ export default function AddChildModal({ onClose, onSave }) {
   }
 
   const handleSave = () => {
-    if (formData.name && formData.age && formData.email && formData.password) {
-      onSave(formData)
-      setFormData({ name: "", age: "", email: "", password: "" })
-    } else {
+    console.log("Form data:", formData); // Debug log
+
+    if (!formData.name.trim() || String(formData.age).trim() === "" || !formData.email.trim() || !formData.password.trim()) {
       alert("Please fill in all fields")
+      return
     }
+
+    // Password validation - match backend requirements
+    const hasLower = /[a-z]/.test(formData.password)
+    const hasUpper = /[A-Z]/.test(formData.password)
+    const hasDigit = /\d/.test(formData.password)
+    const hasSpecial = /[^a-zA-Z\d]/.test(formData.password)
+    
+    if (formData.password.length < 6 || !hasLower || !hasUpper || !hasDigit || !hasSpecial) {
+      alert("Password must be at least 6 characters and include uppercase, lowercase, number, and symbol")
+      return
+    }
+
+    onSave(formData)
+    setFormData({ name: "", age: "", email: "", password: "" })
   }
 
   return (
@@ -82,6 +96,7 @@ export default function AddChildModal({ onClose, onSave }) {
               value={formData.password}
               onChange={handleChange}
               placeholder="Enter password"
+              autoComplete="new-password"
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500"
             />
           </div>

@@ -53,6 +53,29 @@ interface GoalData {
   child_id: number
 }
 
+interface AIRecommendation {
+  child_id: number
+  goal_amount: number
+  goal_category?: string
+  cluster: number
+  cluster_label: string
+  actions: Array<{
+    action_type: string
+    category?: string
+    recommended?: string
+    avg_price?: number
+    monthly_saving: number
+    months_to_goal: number
+    message: string
+    merchant?: string
+    weekly_cost?: number
+    current_monthly?: number
+    reduce_by?: number
+    child_monthly?: number
+    cluster_avg?: number
+  }>
+}
+
 // Auth API
 export const authAPI = {
   login: async (credentials: LoginCredentials): Promise<LoginResponse> => {
@@ -118,6 +141,7 @@ export const parentAPI = {
   },
 
   addChild: async (parentId: number, childData: any): Promise<ChildData> => {
+    console.log("Sending child data:", { ...childData, parent: parentId })
     const response = await fetch(`${API_BASE_URL}/users/children/`, {
       method: "POST",
       headers: {
@@ -130,6 +154,7 @@ export const parentAPI = {
     })
     if (!response.ok) {
       const error = await response.json()
+      console.error("API Error response:", error)
       const firstField = Object.keys(error || {})[0]
       const fieldMessage = firstField ? error[firstField]?.[0] : null
       throw new Error(fieldMessage || error.error || "Failed to add child")
@@ -343,6 +368,44 @@ export const alertAPI = {
       const err = await response.json()
       throw new Error(err.error || "Failed to send alert")
     }
+    return response.json()
+  },
+}
+
+// AI API
+export const aiAPI = {
+  getRecommendations: async (data: {
+    child_id: number
+    goal_amount: number
+    goal_category?: string
+  }): Promise<AIRecommendation> => {
+    const response = await fetch(`${API_BASE_URL}/ai/recommendations/get_recommendations/`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    })
+
+    if (!response.ok) {
+      const error = await response.json()
+      throw new Error(error.error || "Failed to get recommendations")
+    }
+
+    return response.json()
+  },
+}
+
+// Spending Analysis API
+export const spendingAPI = {
+  getAnalysis: async (child_id: number, days: number = 30) => {
+    const response = await fetch(`${API_BASE_URL}/transactions/transactions/spending_analysis/?child_id=${child_id}&days=${days}`)
+
+    if (!response.ok) {
+      const error = await response.json()
+      throw new Error(error.error || "Failed to get spending analysis")
+    }
+
     return response.json()
   },
 }
